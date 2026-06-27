@@ -22,6 +22,8 @@ def re_inject(clean_filepath):
         .framer-xxhg1r-container { display: none !important; }
         [data-framer-name="Our Divisions"] { display: none !important; }
         [data-framer-name="Service"] { display: none !important; }
+        [data-framer-name="FAQs"] { display: none !important; }
+        [data-framer-name="Session"] { display: none !important; }
         
         #satin-locations-section {
             background-color: #0a0a0a; color: #ffffff; padding: 80px 20px; font-family: 'Inter', sans-serif; text-align: center;
@@ -132,8 +134,15 @@ def re_inject(clean_filepath):
                     .replace(/Microneedling/gi, '')
                     .replace(/Skin Brightening/gi, '')
                     .replace(/Sun Damage Repair/gi, '')
-                    .replace(/Book Appointment/gi, 'Book a Session')
-                    .replace(/Appointment/gi, 'Session')
+                    .replace(/Book Appointment/gi, 'Contact Us')
+                    .replace(/Book a Session/gi, 'Contact Us')
+                    .replace(/Book an appointment/gi, 'Contact Us')
+                    .replace(/Request an appointment/gi, 'Contact Us')
+                    .replace(/Appointment/gi, 'Contact')
+                    .replace(/Session/gi, 'Contact')
+                    .replace(/laser/gi, '')
+                    .replace(/treatments/gi, 'services')
+                    .replace(/treatment/gi, 'service')
                     .replace(/About/gi, 'Our Divisions')
                     .replace(/Services/gi, 'Locations')
                     .replace(/Contact/gi, 'Get in Touch')
