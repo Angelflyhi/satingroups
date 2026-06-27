@@ -20,6 +20,8 @@ def re_inject(clean_filepath):
     <style>
         #__framer-badge-container { display: none !important; }
         .framer-xxhg1r-container { display: none !important; }
+        [data-framer-name="Our Divisions"] { display: none !important; }
+        [data-framer-name="Service"] { display: none !important; }
         
         #satin-locations-section {
             background-color: #0a0a0a; color: #ffffff; padding: 80px 20px; font-family: 'Inter', sans-serif; text-align: center;
