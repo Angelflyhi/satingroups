@@ -1,0 +1,222 @@
+import re
+import base64
+
+def re_inject(clean_filepath):
+    import urllib.request
+    req = urllib.request.Request('https://dermato-wbs.framer.website/', headers={'User-Agent': 'Mozilla/5.0'})
+    html = urllib.request.urlopen(req).read().decode('utf-8')
+
+    color_map = {
+        '#fdf7ef': '#0a0a0a', '#fffdf9': '#111111', '#f7ecdf': '#1a1a1a',
+        '#986a3e': '#c0c0c0', '#633b2c': '#8c8c8c', '#7a685d': '#a0a0a0', '#70441b': '#707070',
+        '#986a3ecc': '#c0c0c0cc', '#986a3e80': '#c0c0c080', '#986a3e99': '#c0c0c099',
+        '#986a3e1a': '#c0c0c01a', '#986a3e0f': '#c0c0c00f', '#633b2c1a': '#8c8c8c1a', '#633b2c80': '#8c8c8c80',
+        '#101011': '#ffffff', '#2b2b2c': '#e0e0e0', '#606266': '#aaaaaa', '#261813': '#ffffff'
+    }
+    for old_color, new_color in color_map.items():
+        html = html.replace(old_color, new_color)
+
+    locations_html = """
+    <style>
+        #__framer-badge-container { display: none !important; }
+        .framer-xxhg1r-container { display: none !important; }
+        
+        #satin-locations-section {
+            background-color: #0a0a0a; color: #ffffff; padding: 80px 20px; font-family: 'Inter', sans-serif; text-align: center;
+        }
+        #satin-locations-section h2 { font-size: 36px; margin-bottom: 50px; color: #c0c0c0; }
+        .satin-divisions { display: flex; flex-wrap: wrap; justify-content: center; gap: 40px; max-width: 1200px; margin: 0 auto; }
+        .satin-division { flex: 1 1 300px; background: #111111; border: 1px solid #333333; border-radius: 12px; padding: 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); transition: transform 0.3s; }
+        .satin-division:hover { transform: translateY(-5px); border-color: #c0c0c0; }
+        .satin-division h3 { font-size: 24px; color: #c0c0c0; margin-bottom: 20px; border-bottom: 1px solid #333333; padding-bottom: 10px; }
+        .satin-location { margin-bottom: 20px; text-align: left; }
+        .satin-location h4 { font-size: 18px; color: #ffffff; margin-bottom: 8px; }
+        .satin-location p { font-size: 14px; color: #aaaaaa; line-height: 1.5; }
+    </style>
+    <section id="satin-locations-section">
+        <h2>Our Divisions & Locations</h2>
+        <div class="satin-divisions">
+            <div class="satin-division">
+                <h3>Satin Cosmetics</h3>
+                <div class="satin-location"><h4>Location 1</h4><p>[Placeholder]<br>Phone: (123) 456-7890</p></div>
+                <div class="satin-location"><h4>Location 2</h4><p>[Placeholder]<br>Phone: (123) 456-7891</p></div>
+            </div>
+            <div class="satin-division">
+                <h3>Satin Beauty & Fashion (Academy)</h3>
+                <div class="satin-location"><h4>Location 3</h4><p>[Placeholder]<br>Phone: (123) 456-7892</p></div>
+                <div class="satin-location"><h4>Location 4</h4><p>[Placeholder]<br>Phone: (123) 456-7893</p></div>
+            </div>
+            <div class="satin-division">
+                <h3>Satin Salon</h3>
+                <div class="satin-location"><h4>Location 5</h4><p>[Placeholder]<br>Phone: (123) 456-7894</p></div>
+                <div class="satin-location"><h4>Location 6</h4><p>[Placeholder]<br>Phone: (123) 456-7895</p></div>
+            </div>
+        </div>
+    </section>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const container = document.querySelector('#main') || document.body;
+            const locationsSection = document.getElementById('satin-locations-section');
+            if(container && locationsSection) {
+                const footer = document.querySelector('footer') || document.querySelector('[data-framer-name="Footer"]');
+                if (footer) footer.parentNode.insertBefore(locationsSection, footer);
+                else container.appendChild(locationsSection);
+            }
+            
+            // Fallback JS to hide the 'Get it for FREE' button if class name changes
+            setInterval(() => {
+                document.querySelectorAll('p, span, div').forEach(el => {
+                    if(el.textContent && el.textContent.includes('Get it for FREE')) {
+                        let link = el.closest('a');
+                        if(link) link.style.display = 'none';
+                    }
+                });
+            }, 1000);
+        });
+    </script>
+    """
+    html = html.replace('</body>', locations_html + '\n</body>')
+
+    svg_logo = '<svg xmlns="http://www.w3.org/2000/svg" width="136" height="25" viewBox="0 0 136 25"><text x="0" y="20" font-family="Arial, sans-serif" font-weight="bold" font-size="18" fill="#c0c0c0">Satin Groups</text></svg>'
+    b64_logo = base64.b64encode(svg_logo.encode('utf-8')).decode('utf-8')
+    data_uri = f"data:image/svg+xml;base64,{b64_logo}"
+    html = re.sub(r'https://framerusercontent\.com/images/lYzB9UOrA0jSGK5Bjz1ao7IsH60\.svg[^\'"]*', data_uri, html)
+
+    interceptor_script_full = """
+    <script>
+        (function() {
+            function replaceText(text) {
+                if (typeof text !== 'string') return text;
+                return text
+                    .replace(/Dermatologists/g, 'Stylists')
+                    .replace(/dermatologists/g, 'stylists')
+                    .replace(/Dermatologist/g, 'Stylist')
+                    .replace(/dermatologist/g, 'stylist')
+                    .replace(/Dermatology/g, 'Beauty & Fashion')
+                    .replace(/dermatology/g, 'beauty and fashion')
+                    .replace(/Dermato/gi, 'Satin Groups')
+                    .replace(/Healthy, confident skin starts here/gi, 'Satin Groups: Cosmetics, Beauty, Fashion & Salon')
+                    .replace(/Our treatments/gi, 'Our Divisions')
+                    .replace(/Acne &amp; skin health/gi, 'Satin Cosmetics')
+                    .replace(/Acne & skin health/gi, 'Satin Cosmetics')
+                    .replace(/Botox &amp; fillers/gi, 'Satin Beauty and Fashion (Academy)')
+                    .replace(/Botox & fillers/gi, 'Satin Beauty and Fashion (Academy)')
+                    .replace(/Laser treatments/gi, 'Satin Salon')
+                    .replace(/Anti-aging solutions/gi, '6 Convenient Locations')
+                    .replace(/Dr\. Sarah Mitchell/gi, 'Welcome to Satin Groups')
+                    .replace(/A clinic committed/gi, 'A Brand Committed to Excellence')
+                    .replace(/Care that puts your child first/gi, 'Premium Services Across All Locations')
+                    .replace(/Real results, real patients/gi, 'Visit Us at Our Locations')
+                    .replace(/Advanced dermatology and modern aesthetic treatments designed to enhance your natural beauty and boost your confidence./gi, 'Satin Groups offers premium services across Satin Cosmetics, Satin Beauty and Fashion (Academy), and Satin Salon.')
+                    .replace(/Personalized dermatology care for acne, pigmentation, and long-term skin vitality./gi, 'a shop where you get curated variety of local and classy as well as luxury and trending products you can come offline and request to order something if it isnt available.')
+                    .replace(/Smooth out fine lines and restore youthful volume with expert injectable treatments./gi, 'details and syllabus coming soon')
+                    .replace(/Targeted laser therapies for hair removal, skin resurfacing, and redness reduction./gi, 'details coming soon')
+                    .replace(/Comprehensive solutions to reverse signs of aging and maintain a radiant glow./gi, 'Find us at one of our 6 locations tailored to serve your beauty needs.')
+                    .replace(/Designed by Webestica, Powered by Framer/gi, 'Designed for Satin Groups')
+                    .replace(/Designed by Webestica/gi, 'Designed for Satin Groups')
+                    .replace(/Powered by Framer/gi, '')
+                    .replace(/Designed by /g, 'Designed for ')
+                    .replace(/Webestica/gi, 'Satin Groups')
+                    .replace(/, Powered by /g, '')
+                    .replace(/^Framer$/g, '')
+                    .replace(/86\+ Reviews from clients/gi, 'Review now!')
+                    .replace(/\d+\+?\s*Reviews?[^\<]*/gi, 'Review now!')
+                    .replace(/4\.\d\/5/gi, 'Review now!')
+                    .replace(/Chemical Peels/gi, '')
+                    .replace(/Skin Rejuvenation/gi, '')
+                    .replace(/Aging Solutions/gi, '')
+                    .replace(/Pigmentation Care/gi, '')
+                    .replace(/Scar Reduction/gi, '')
+                    .replace(/Hair Loss Treatment/gi, '')
+                    .replace(/PRP Therapy/gi, '')
+                    .replace(/Hydrafacial/gi, '')
+                    .replace(/Microneedling/gi, '')
+                    .replace(/Skin Brightening/gi, '')
+                    .replace(/Sun Damage Repair/gi, '')
+                    .replace(/Book Appointment/gi, 'Book a Session')
+                    .replace(/Appointment/gi, 'Session')
+                    .replace(/About/gi, 'Our Divisions')
+                    .replace(/Services/gi, 'Locations')
+                    .replace(/Contact/gi, 'Get in Touch')
+                    .replace(/Aesthetic/gi, 'Cosmetic')
+                    .replace(/Clinic/gi, 'Group')
+                    .replace(/Patients/gi, 'Clients')
+                    .replace(/Patient/gi, 'Client')
+                    .replace(/Doctor/gi, 'Stylist');
+            }
+
+            const originalTextContent = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
+            if (originalTextContent && originalTextContent.set) {
+                Object.defineProperty(Node.prototype, 'textContent', {
+                    get: originalTextContent.get,
+                    set: function(val) { originalTextContent.set.call(this, replaceText(val)); }
+                });
+            }
+
+            const originalNodeValue = Object.getOwnPropertyDescriptor(CharacterData.prototype, 'nodeValue');
+            if (originalNodeValue && originalNodeValue.set) {
+                Object.defineProperty(CharacterData.prototype, 'nodeValue', {
+                    get: originalNodeValue.get,
+                    set: function(val) { originalNodeValue.set.call(this, replaceText(val)); }
+                });
+            }
+            
+            const originalCreateTextNode = document.createTextNode;
+            document.createTextNode = function(data) {
+                return originalCreateTextNode.call(document, replaceText(data));
+            };
+            
+            const originalSetAttribute = Element.prototype.setAttribute;
+            Element.prototype.setAttribute = function(name, value) {
+                if (name === 'src' && typeof value === 'string' && value.includes('lYzB9UOrA0jSGK5Bjz1ao7IsH60.svg')) {
+                    value = '""" + data_uri + """';
+                }
+                return originalSetAttribute.call(this, name, value);
+            };
+            
+            const originalSrc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+            if (originalSrc && originalSrc.set) {
+                Object.defineProperty(HTMLImageElement.prototype, 'src', {
+                    get: originalSrc.get,
+                    set: function(val) {
+                        if (typeof val === 'string' && val.includes('lYzB9UOrA0jSGK5Bjz1ao7IsH60.svg')) {
+                            val = '""" + data_uri + """';
+                        }
+                        originalSrc.set.call(this, val);
+                    }
+                });
+            }
+        })();
+    </script>
+    """
+    
+    html = re.sub(r'(<head.*?>)', lambda m: m.group(1) + '\n' + interceptor_script_full, html, count=1, flags=re.IGNORECASE)
+
+    html = re.sub(r'<title>.*?</title>', '<title>Satin Groups - Cosmetics, Beauty, Fashion & Salon</title>', html, flags=re.IGNORECASE)
+    html = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="Satin Groups offers premium services across Satin Cosmetics, Satin Beauty and Fashion (Academy), and Satin Salon at 6 convenient locations.">', html, flags=re.IGNORECASE)
+
+    html = html.replace('Healthy, confident skin starts here', 'Satin Groups: Cosmetics, Beauty, Fashion & Salon')
+    html = html.replace('Our treatments', 'Our Divisions')
+    html = html.replace('Acne &amp; skin health', 'Satin Cosmetics')
+    html = html.replace('Acne & skin health', 'Satin Cosmetics')
+    html = html.replace('Botox &amp; fillers', 'Satin Beauty and Fashion (Academy)')
+    html = html.replace('Botox & fillers', 'Satin Beauty and Fashion (Academy)')
+    html = html.replace('Laser treatments', 'Satin Salon')
+    html = html.replace('Anti-aging solutions', '6 Convenient Locations')
+    html = html.replace('Dr. Sarah Mitchell', 'Welcome to Satin Groups')
+    html = html.replace('A clinic committed', 'A Brand Committed to Excellence')
+    html = html.replace('Designed by Webestica, Powered by Framer', 'Designed for Satin Groups')
+    html = html.replace('Designed by Webestica', 'Designed for Satin Groups')
+    
+    html = html.replace('About', 'Our Divisions')
+    html = html.replace('Services', 'Locations')
+    html = html.replace('Contact', 'Get in Touch')
+    html = html.replace('Book Appointment', 'Book a Session')
+    html = html.replace('Appointment', 'Session')
+
+    with open(clean_filepath, 'w', encoding='utf-8') as f:
+        f.write(html)
+    print("Updates applied: Extensive text rewrite and metadata SEO updates.")
+
+if __name__ == '__main__':
+    re_inject('index.html')
