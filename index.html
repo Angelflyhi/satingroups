@@ -275,13 +275,7 @@
     </section>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const container = document.querySelector('#main') || document.body;
-            const locationsSection = document.getElementById('satin-locations-section');
-            if(container && locationsSection) {
-                const footer = document.querySelector('footer') || document.querySelector('[data-framer-name="Footer"]');
-                if (footer) footer.parentNode.insertBefore(locationsSection, footer);
-                else container.appendChild(locationsSection);
-            }
+            
             
             setInterval(() => {
                 document.querySelectorAll('p, span, div').forEach(el => {
