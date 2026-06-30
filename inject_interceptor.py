@@ -112,9 +112,20 @@ def re_inject(clean_filepath):
     html = re.sub(r'(<video[^>]*?)(>)', r'\1>\n<track kind="captions" src="data:text/vtt," srclang="en" label="English">', html)
     html = re.sub(r'(<img[^>]*?nzLcI2gIko5jP7H7JHhs97DQ0\.jpg[^>]*?)(>)', r'\1 fetchpriority="high"\2', html)
     
-    # Preload LCP image
-    preload_lcp = '<link rel="preload" as="image" href="https://framerusercontent.com/images/nzLcI2gIko5jP7H7JHhs97DQ0.jpg?scale-down-to=1024&width=1820&height=960">'
-    html = re.sub(r'(<head.*?>)', lambda m: m.group(1) + '\n' + preload_lcp, html, count=1, flags=re.IGNORECASE)
+    # Preload LCP image and add Google Tag
+    head_injections = """
+<link rel="preload" as="image" href="https://framerusercontent.com/images/nzLcI2gIko5jP7H7JHhs97DQ0.jpg?scale-down-to=1024&width=1820&height=960">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-VZ7L5FKNLH"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-VZ7L5FKNLH');
+</script>
+"""
+    html = re.sub(r'(<head.*?>)', lambda m: m.group(1) + '\n' + head_injections, html, count=1, flags=re.IGNORECASE)
 
     # Specific Href replacements
     html = re.sub(r'href="mailto:[^"]*"', 'href="mailto:satincosmetics.contact@gmail.com"', html)
