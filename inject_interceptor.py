@@ -24,6 +24,7 @@ def re_inject(clean_filepath):
         [data-framer-name="Service"] { display: none !important; }
         [data-framer-name="FAQs"] { display: none !important; }
         [data-framer-name="Session"] { display: none !important; }
+        [data-framer-name="Badge"] { display: none !important; }
         
         #satin-locations-section {
             background-color: #0a0a0a; color: #ffffff; padding: 80px 20px; font-family: 'Inter', sans-serif; text-align: center;
@@ -147,6 +148,8 @@ def re_inject(clean_filepath):
                     .replace(/New York, NY 10001/gi, 'Tarapur Road, Boisar West, 401501')
                     .replace(/\+1 \(555\) 123-4567/g, '9021839431')
                     .replace(/example@gmail\.com/gi, 'satincosmetics.contact@gmail.com')
+                    .replace(/FDA Approved/gi, '')
+                    .replace(/Board Certified/gi, '')
                     .replace(/About/gi, 'Our Divisions')
                     .replace(/Services/gi, 'Locations')
                     .replace(/Contact/gi, 'Get in Touch')
@@ -155,6 +158,15 @@ def re_inject(clean_filepath):
                     .replace(/Patients/gi, 'Clients')
                     .replace(/Patient/gi, 'Client')
                     .replace(/Doctor/gi, 'Stylist');
+            }
+
+            function replaceHref(val) {
+                if (typeof val === 'string') {
+                    if (val.includes('example@gmail.com')) return val.replace('example@gmail.com', 'satincosmetics.contact@gmail.com');
+                    if (val.includes('+1 (555) 123-4567')) return val.replace('+1 (555) 123-4567', '9021839431');
+                    if (val.includes('+1%20(555)%20123-4567')) return val.replace('+1%20(555)%20123-4567', '9021839431');
+                }
+                return val;
             }
 
             const originalTextContent = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
@@ -183,6 +195,9 @@ def re_inject(clean_filepath):
                 if (name === 'src' && typeof value === 'string' && value.includes('lYzB9UOrA0jSGK5Bjz1ao7IsH60.svg')) {
                     value = '""" + data_uri + """';
                 }
+                if (name === 'href') {
+                    value = replaceHref(value);
+                }
                 return originalSetAttribute.call(this, name, value);
             };
             
@@ -195,6 +210,16 @@ def re_inject(clean_filepath):
                             val = '""" + data_uri + """';
                         }
                         originalSrc.set.call(this, val);
+                    }
+                });
+            }
+
+            const originalHref = Object.getOwnPropertyDescriptor(HTMLAnchorElement.prototype, 'href');
+            if (originalHref && originalHref.set) {
+                Object.defineProperty(HTMLAnchorElement.prototype, 'href', {
+                    get: originalHref.get,
+                    set: function(val) {
+                        originalHref.set.call(this, replaceHref(val));
                     }
                 });
             }
@@ -225,6 +250,17 @@ def re_inject(clean_filepath):
     html = html.replace('Contact', 'Get in Touch')
     html = html.replace('Book Appointment', 'Book a Session')
     html = html.replace('Appointment', 'Session')
+
+    html = html.replace('FDA Approved', '')
+    html = html.replace('Board Certified', '')
+    html = html.replace('123 Medical Plaza, Suite 200', 'Shop No 50, Arihant Market, Ostwal Empire')
+    html = html.replace('New York, NY 10001', 'Tarapur Road, Boisar West, 401501')
+    html = html.replace('+1 (555) 123-4567', '9021839431')
+    html = html.replace('+1%20(555)%20123-4567', '9021839431')
+    html = html.replace('example@gmail.com', 'satincosmetics.contact@gmail.com')
+    
+    html = re.sub(r'href="mailto:[^"]*"', 'href="mailto:satincosmetics.contact@gmail.com"', html)
+    html = re.sub(r'href="tel:[^"]*"', 'href="tel:9021839431"', html)
 
     with open(clean_filepath, 'w', encoding='utf-8') as f:
         f.write(html)
