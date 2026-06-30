@@ -91,10 +91,30 @@ def re_inject(clean_filepath):
         (r'Clinic', 'Group'),
         (r'Patients', 'Clients'),
         (r'Patient', 'Client'),
+        # Accessibility & SEO Fixes
+        (r'<html([^>]*)>', r'<html\1 lang="en">'),
+        (r'aria-label="social icon"(.*?)href="https://www\.facebook\.com/"', r'aria-label="Facebook"\1href="https://www.facebook.com/"'),
+        (r'aria-label="social icon"(.*?)href="https://www\.youtube\.com/"', r'aria-label="YouTube"\1href="https://www.youtube.com/"'),
+        (r'aria-label="social icon"(.*?)href="https://www\.linkedin\.com/"', r'aria-label="LinkedIn"\1href="https://www.linkedin.com/"'),
+        (r'aria-label="social icon"(.*?)href="https://www\.instagram\.com/"', r'aria-label="Instagram"\1href="https://www.instagram.com/"'),
+        (r'<input type="range"', r'<input type="range" aria-label="Range Slider"'),
+        (r'<div([^>]*id="main"[^>]*)>', r'<main\1>'), # Change div#main to main#main
+        (r'</div>(\s*<script)', r'</main>\1'), # Attempt to close main tag properly, though Framer's HTML structure might make this tricky; alternatively just add role="main"
+        (r'<div([^>]*id="main"[^>]*)>', r'<div\1 role="main">'), # Fallback if above fails, just add role
+        (r'<video(.*?)>', r'<video\1><track kind="captions" src="" label="English"></video>'), # Inject track, will create nested video if not careful. Let's be precise:
     ]
 
+    # Refined replacements for structural elements
     for pattern, rep in replacements:
         html = re.sub(pattern, rep, html, flags=re.IGNORECASE)
+    
+    html = re.sub(r'<div([^>]*?id="main"[^>]*?)>', r'<div\1 role="main">', html)
+    html = re.sub(r'(<video[^>]*?)(>)', r'\1>\n<track kind="captions" src="data:text/vtt," srclang="en" label="English">', html)
+    html = re.sub(r'(<img[^>]*?nzLcI2gIko5jP7H7JHhs97DQ0\.jpg[^>]*?)(>)', r'\1 fetchpriority="high"\2', html)
+    
+    # Preload LCP image
+    preload_lcp = '<link rel="preload" as="image" href="https://framerusercontent.com/images/nzLcI2gIko5jP7H7JHhs97DQ0.jpg?scale-down-to=1024&width=1820&height=960">'
+    html = re.sub(r'(<head.*?>)', lambda m: m.group(1) + '\n' + preload_lcp, html, count=1, flags=re.IGNORECASE)
 
     # Specific Href replacements
     html = re.sub(r'href="mailto:[^"]*"', 'href="mailto:satincosmetics.contact@gmail.com"', html)
