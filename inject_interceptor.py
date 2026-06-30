@@ -165,6 +165,7 @@ def re_inject(clean_filepath):
                     if (val.includes('example@gmail.com')) return val.replace('example@gmail.com', 'satincosmetics.contact@gmail.com');
                     if (val.includes('+1 (555) 123-4567')) return val.replace('+1 (555) 123-4567', '9021839431');
                     if (val.includes('+1%20(555)%20123-4567')) return val.replace('+1%20(555)%20123-4567', '9021839431');
+                    if (val.includes('google.com/maps') || val.includes('maps.google.com')) return 'https://www.google.com/maps/search/Shop+No+50,+Arihant+Market,+Ostwal+Empire,+Tarapur+Road,+Boisar+West,+401501';
                 }
                 return val;
             }
@@ -261,6 +262,8 @@ def re_inject(clean_filepath):
     
     html = re.sub(r'href="mailto:[^"]*"', 'href="mailto:satincosmetics.contact@gmail.com"', html)
     html = re.sub(r'href="tel:[^"]*"', 'href="tel:9021839431"', html)
+    html = re.sub(r'href="(https?://[^"]*maps\.google[^"]*)"', 'href="https://www.google.com/maps/search/Shop+No+50,+Arihant+Market,+Ostwal+Empire,+Tarapur+Road,+Boisar+West,+401501"', html)
+    html = re.sub(r'href="(https?://[^"]*google\.com/maps[^"]*)"', 'href="https://www.google.com/maps/search/Shop+No+50,+Arihant+Market,+Ostwal+Empire,+Tarapur+Road,+Boisar+West,+401501"', html)
 
     with open(clean_filepath, 'w', encoding='utf-8') as f:
         f.write(html)
