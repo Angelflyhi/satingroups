@@ -197,6 +197,12 @@ def process_html(filepath: str = "index.html") -> None:
     ):
         html = html.replace(old, new)
 
+    html = html.replace(">medical</div>", ">beauty</div>")
+    html = html.replace("Medical Beauty & Fashion", "Beauty & Fashion")
+    html = html.replace(
+        "During your consultation, our Stylist evaluates your skin concerns, goals, and medical history to recommend the most suitable service.",
+        "Tell us what you need and our team will direct your enquiry to the right Satin division.",
+    )
     html = html.replace("Get in Touch Us", "Get in Touch")
     html = html.replace("Our Divisions Us", "Our Divisions")
     html = html.replace("6 Convenient Locations", "Visit Our Boisar Branch")
