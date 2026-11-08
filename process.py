@@ -127,8 +127,8 @@ def process_html(filepath: str = "index.html") -> None:
     )
 
     # Rebrand the server-rendered metadata before any client-side scripts execute.
-    html = re.sub(r"\\bDermato\\b(?!-wbs)", "Satin Groups", html, flags=re.I)
-    html = re.sub(r"<title\\b[^>]*>[\\s\\S]*?</title>", "<title>Satin Groups</title>", html, count=1, flags=re.I)
+    html = re.sub(r"\bDermato\b(?!-wbs)", "Satin Groups", html, flags=re.I)
+    html = re.sub(r"<title\b[^>]*>[\s\S]*?</title>", "<title>Satin Groups</title>", html, count=1, flags=re.I)
     html = re.sub(r'<meta property="og:title" content="[^"]*">', '<meta property="og:title" content="Satin Groups">', html, count=1, flags=re.I)
     html = re.sub(r'<meta name="twitter:title" content="[^"]*">', '<meta name="twitter:title" content="Satin Groups">', html, count=1, flags=re.I)
     description = "Satin Groups — Satin Cosmetics, Satin Beauty & Fashion Academy, and Satin Salon."
