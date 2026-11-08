@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Safely post-process the exported Satin Groups page.
 
-This script deliberately avoids the old global DOM monkey-patch, polling loop,
-fabricated six-location directory, sample phone numbers, and sample reviews.
-Run it from the repository root: python process.py
+This deliberately avoids the old DOM monkey-patch, polling loop, fake branch
+directory, sample phone numbers, and made-up testimonials.
+
+Run from the repository root: python process.py
 """
 from pathlib import Path
 import re
@@ -58,15 +59,12 @@ RUNTIME_FIX = f"""
   const EMAIL = "{EMAIL}";
   const MAPS = "{MAPS_URL}";
   const HEADLINE = "{HEADLINE}";
-  const fixText = node => {{
-    node.nodeValue = node.nodeValue
-      .replaceAll("satincosmetics.Get in Touch@gmail.com", EMAIL)
-      .replaceAll("satincosmetics.contact@gmail.com", EMAIL)
-      .replaceAll("Get in Touch Us", "Get in Touch");
-  }};
   const patch = root => {{
     if (!root) return;
-    if (root.nodeType === Node.TEXT_NODE) return fixText(root);
+    if (root.nodeType === Node.TEXT_NODE) {{
+      root.nodeValue = root.nodeValue.replaceAll("Get in Touch Us", "Get in Touch");
+      return;
+    }}
     if (root.nodeType === Node.ELEMENT_NODE) {{
       if (root.matches("h1")) root.textContent = HEADLINE;
       root.querySelectorAll("h1").forEach(el => el.textContent = HEADLINE);
@@ -82,7 +80,10 @@ RUNTIME_FIX = f"""
       }});
     }}
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    let node; while ((node = walker.nextNode())) fixText(node);
+    let node;
+    while ((node = walker.nextNode())) {{
+      node.nodeValue = node.nodeValue.replaceAll("Get in Touch Us", "Get in Touch");
+    }}
   }};
   const run = () => {{
     document.title = "Satin Groups";
@@ -100,52 +101,93 @@ def process_html(filepath: str = "index.html") -> None:
     path = Path(filepath)
     html = path.read_text(encoding="utf-8")
 
-    # Remove the legacy 17 KB eval(atob(...)) rebranding hack and 1-second DOM poll.
-    html = re.sub(r"<script>eval\\(atob\\('[\\s\\S]*?'\\)\\);\\s*</script>", "", html, flags=re.I)
+    # Remove the legacy encoded text-rewriter and its one-second full-page poll.
     html = re.sub(
-        r"<script>\\s*document\\.addEventListener\\('DOMContentLoaded'.*?"
-        r"setInterval\\(.*?Get it for FREE.*?</script>",
+        r"<script>\s*eval\(atob\('[\s\S]*?'\)\);\s*</script>",
         "",
         html,
-        flags=re.I | re.S,
+        count=1,
+        flags=re.I,
     )
-    html = re.sub(r'<script async src="https://events\\.\\.com/script\\?v=2"[^>]*></script>', "", html, flags=re.I)
+    timer_start = re.search(
+        r"<script>\s*document\.addEventListener\('DOMContentLoaded'[\s\S]*?setInterval\(",
+        html,
+        flags=re.I,
+    )
+    if timer_start:
+        timer_end = html.find("</script>", timer_start.start())
+        if timer_end >= 0 and "Get it for FREE" in html[timer_start.start():timer_end]:
+            html = html[:timer_start.start()] + html[timer_end + len("</script>"):]
+
+    html = re.sub(
+        r'<script async src="https://events\.\.com/script\?v=2"[^>]*></script>',
+        "",
+        html,
+        flags=re.I,
+    )
 
     html = html.replace("satincosmetics.contact@gmail.com", EMAIL)
     html = html.replace("satincosmetics.Get in Touch@gmail.com", EMAIL)
     html = html.replace("Shop No 50, Arihant Market, Ostwal Empire", "Harmony Plaza")
-    html = html.replace("Tarapur Road, Boisar West, 401501", "Tarapur Road, opposite SBI Bank, Boisar West, Palghar, Maharashtra 401501")
+    html = html.replace(
+        "Tarapur Road, Boisar West, 401501",
+        "Tarapur Road, opposite SBI Bank, Boisar West, Palghar, Maharashtra 401501",
+    )
     html = html.replace("Get in Touch Us", "Get in Touch")
     html = html.replace("Our Divisions Us", "Our Divisions")
     html = html.replace("6 Convenient Locations", "Visit Our Boisar Branch")
     html = html.replace("Therapy*", "Division*").replace('name="Therapy"', 'name="Division"')
     html = html.replace("Skin Consultation", "General Enquiry")
-    html = html.replace("I agree to allow the Group to Get in Touch me regarding my Get in Touch.", "I agree that Satin Groups may contact me about this enquiry.")
+    html = html.replace(
+        "I agree to allow the Group to Get in Touch me regarding my Get in Touch.",
+        "I agree that Satin Groups may contact me about this enquiry.",
+    )
     html = re.sub(r'href="mailto:[^"]+"', f'href="mailto:{EMAIL}"', html, flags=re.I)
-    html = re.sub(r'href="https://www\\.google\\.com/maps[^"]*"', f'href="{MAPS_URL}"', html, flags=re.I)
+    html = re.sub(
+        r'href="https://www\.google\.com/maps[^"]*"',
+        f'href="{MAPS_URL}"',
+        html,
+        flags=re.I,
+    )
 
-    # Preserve the hero's high-priority image and keep the small header wordmark eager.
-    def lazy_image(match):
+    # Keep the hero image eager/high priority; defer non-critical images.
+    def lazy_image(match: re.Match[str]) -> str:
         tag = match.group(0)
-        if re.search(r'fetchpriority=["\\\']high["\\\']', tag, re.I) or re.search(r'width=["\\\']?136\\b', tag, re.I):
+        lower = tag.lower()
+        if 'fetchpriority="high"' in lower or "fetchpriority='high'" in lower:
             return tag
-        if re.search(r'\\bloading=', tag, re.I):
+        if re.search(r'\bwidth=["\']?136\b', tag, flags=re.I):
             return tag
-        return re.sub(r'^<img\\b', '<img loading="lazy"', tag, count=1, flags=re.I)
-    html = re.sub(r'<img\\b[^>]*>', lazy_image, html, flags=re.I)
+        if re.search(r'\bloading=', tag, flags=re.I):
+            return tag
+        return re.sub(r"^<img\b", '<img loading="lazy"', tag, count=1, flags=re.I)
+
+    html = re.sub(r"<img\b[^>]*>", lazy_image, html, flags=re.I)
 
     if 'rel="preconnect" href="https://framerusercontent.com"' not in html:
-        html = html.replace("</head>", '<link rel="preconnect" href="https://framerusercontent.com" crossorigin>\\n</head>')
+        html = html.replace(
+            "</head>",
+            '<link rel="preconnect" href="https://framerusercontent.com" crossorigin>\n</head>',
+        )
     if 'id="satin-site-fixes"' not in html:
-        html = html.replace("</head>", SITE_CSS + "\\n</head>")
-    html = re.sub(r'<section id="satin-locations-section"[^>]*>.*?</section>', LOCATION_SECTION, html, flags=re.I | re.S)
-    if 'id="satin-locations-section"' not in html:
-        html = html.replace("</body>", LOCATION_SECTION + "\\n</body>")
+        html = html.replace("</head>", SITE_CSS + "\n</head>")
+
+    if 'id="satin-locations-section"' in html:
+        html = re.sub(
+            r'<section id="satin-locations-section"[^>]*>[\s\S]*?</section>',
+            lambda _: LOCATION_SECTION,
+            html,
+            count=1,
+            flags=re.I,
+        )
+    else:
+        html = html.replace("</body>", LOCATION_SECTION + "\n</body>")
+
     if 'id="satin-runtime-fixes"' not in html:
-        html = html.replace("</body>", RUNTIME_FIX + "\\n</body>")
+        html = html.replace("</body>", RUNTIME_FIX + "\n</body>")
 
     path.write_text(html, encoding="utf-8")
-    print(f"Updated {path}: Satin Groups copy, contact, branch details, and loading hints.")
+    print(f"Updated {path}: Satin branding, contact, branch details, and loading hints.")
 
 if __name__ == "__main__":
     process_html()
