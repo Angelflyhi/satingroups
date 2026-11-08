@@ -126,6 +126,30 @@ def process_html(filepath: str = "index.html") -> None:
         flags=re.I,
     )
 
+    # Rebrand the server-rendered metadata before any client-side scripts execute.
+    html = re.sub(r"\\bDermato\\b(?!-wbs)", "Satin Groups", html, flags=re.I)
+    html = re.sub(r"<title\\b[^>]*>[\\s\\S]*?</title>", "<title>Satin Groups</title>", html, count=1, flags=re.I)
+    html = re.sub(r'<meta property="og:title" content="[^"]*">', '<meta property="og:title" content="Satin Groups">', html, count=1, flags=re.I)
+    html = re.sub(r'<meta name="twitter:title" content="[^"]*">', '<meta name="twitter:title" content="Satin Groups">', html, count=1, flags=re.I)
+    description = "Satin Groups — Satin Cosmetics, Satin Beauty & Fashion Academy, and Satin Salon."
+    html = re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{description}">', html, count=1, flags=re.I)
+    html = re.sub(r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{description}">', html, count=1, flags=re.I)
+    html = re.sub(r'<meta name="twitter:description" content="[^"]*">', f'<meta name="twitter:description" content="{description}">', html, count=1, flags=re.I)
+    html = re.sub(r'<link rel="canonical" href="[^"]*">', "", html, flags=re.I)
+    html = re.sub(r'<meta property="og:url" content="[^"]*">', "", html, flags=re.I)
+
+    # Remove invented template review identities and roles, even when sections are hidden.
+    for fake_name in ("Sofia Hale", "Olivia Chen", "Priya Mehta", "Daniel Brooks"):
+        html = html.replace(fake_name, "Customer")
+    for fake_role in ("Actress", "Creative Director", "Product Manager", "Entrepreneur"):
+        html = html.replace(fake_role, "Customer feedback")
+    for fake_quote in (
+        "The doctors really listened to my concerns and explained every step.",
+        "I was nervous about aesthetic treatments, but the results look completely natural.",
+        "Professional, clean clinic with advanced technology. The laser treatment was comfortable, and the results.",
+    ):
+        html = html.replace(fake_quote, "Customer feedback will be added when genuine reviews are available.")
+
     html = html.replace("satincosmetics.contact@gmail.com", EMAIL)
     html = html.replace("satincosmetics.Get in Touch@gmail.com", EMAIL)
     html = html.replace("Shop No 50, Arihant Market, Ostwal Empire", "Harmony Plaza")
