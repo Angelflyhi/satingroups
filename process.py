@@ -50,6 +50,11 @@ SITE_CSS = """
   #satin-locations-section .satin-divisions{gap:20px}
   #satin-locations-section .satin-division{border-color:#3d3d3d;background:#111}
   #satin-locations-section .satin-location a{font-size:14px}
+  /* Render Framer's above-the-fold copy immediately, without waiting for entrance hydration. */
+  #main [data--appear-id]{opacity:1!important;transform:none!important;animation:none!important}
+  html{scroll-behavior:smooth}
+  #contact{scroll-margin-top:84px}
+  #satin-locations-section{scroll-margin-top:84px}
 </style>
 """
 
@@ -156,6 +161,19 @@ def process_html(filepath: str = "index.html") -> None:
     html = html.replace(
         "Tarapur Road, Boisar West, 401501",
         "Tarapur Road, opposite SBI Bank, Boisar West, Palghar, Maharashtra 401501",
+    )
+    # Keep navigation on this single-page export rather than sending users to missing Framer routes.
+    html = re.sub(
+        r'href="\\./(?:Our Divisions|service(?:/[^"]*)?|#service|blog(?:/[^"]*)?)"',
+        'href="#satin-locations-section"',
+        html,
+        flags=re.I,
+    )
+    html = re.sub(r'href="\\./(?:Get in Touch)"', 'href="#contact"', html, flags=re.I)
+    html = re.sub(r'href="\\./(?:404|legal-pages/privacy-policy)"', 'href="#contact"', html, flags=re.I)
+    html = html.replace(
+        '<section class="-nb6602" data--name="Get in Touch">',
+        '<section id="contact" class="-nb6602" data--name="Get in Touch">',
     )
     html = html.replace("Get in Touch Us", "Get in Touch")
     html = html.replace("Our Divisions Us", "Our Divisions")
