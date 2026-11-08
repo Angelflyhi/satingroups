@@ -164,13 +164,13 @@ def process_html(filepath: str = "index.html") -> None:
     )
     # Keep navigation on this single-page export rather than sending users to missing Framer routes.
     html = re.sub(
-        r'href="\\./(?:Our Divisions|service(?:/[^"]*)?|#service|blog(?:/[^"]*)?)"',
+        r'href="\./(?:Our Divisions|service(?:/[^"]*)?|#service|blog(?:/[^"]*)?)"',
         'href="#satin-locations-section"',
         html,
         flags=re.I,
     )
-    html = re.sub(r'href="\\./(?:Get in Touch)"', 'href="#contact"', html, flags=re.I)
-    html = re.sub(r'href="\\./(?:404|legal-pages/privacy-policy)"', 'href="#contact"', html, flags=re.I)
+    html = re.sub(r'href="\./(?:Get in Touch)"', 'href="#contact"', html, flags=re.I)
+    html = re.sub(r'href="\./(?:404|legal-pages/privacy-policy)"', 'href="#contact"', html, flags=re.I)
     html = html.replace(
         '<section class="-nb6602" data--name="Get in Touch">',
         '<section id="contact" class="-nb6602" data--name="Get in Touch">',
