@@ -175,6 +175,28 @@ def process_html(filepath: str = "index.html") -> None:
         '<section class="-nb6602" data--name="Get in Touch">',
         '<section id="contact" class="-nb6602" data--name="Get in Touch">',
     )
+    # Remove unsupported clinic-template metrics and replace them with Satin division copy.
+    for old, new in (
+        ("Since 2016", "Satin Groups"),
+        (">10+</h3>", ">3</h3>"),
+        ("Years of medical excellence", "Satin divisions"),
+        ("2,000+ Procedures", "Three group divisions"),
+        ("50+ Locations", "Boisar branch"),
+        (">99%</div>", ">3</div>"),
+        ("2k+ Global trusted customers", "Cosmetics · Academy · Salon"),
+        (">5.0</p>", ">Satin</p>"),
+        ("A highly skilled and certified expert team", "Teams across Satin divisions"),
+        ("24/7 consultation support available", "Contact our team for information"),
+        ("We believe good skin starts with understanding. Every service begins with a detailed consultation, a long-term plan, and science-backed care.", "Satin Groups brings cosmetics, beauty education and salon services together."),
+        ("Expert Care for Every Skin Journey", "Beauty, Fashion & Salon"),
+        ("Transform your skin with us", "Discover Satin Groups"),
+        ("Book Appointment", "Get in Touch"),
+        ("Book an Session", "Contact our team"),
+        ("Expert consultation at no cost", "Contact our team for enquiries"),
+        ("Skin analysis", "Beauty information"),
+    ):
+        html = html.replace(old, new)
+
     html = html.replace("Get in Touch Us", "Get in Touch")
     html = html.replace("Our Divisions Us", "Our Divisions")
     html = html.replace("6 Convenient Locations", "Visit Our Boisar Branch")
